@@ -1,0 +1,21 @@
+sport-nest-server/
+├── src/
+│   ├── config/
+│   │   └── db.js                   # MongoDB কানেকশন এবং কালেকশন এক্সপোর্ট
+│   ├── middlewares/
+│   │   ├── verifyToken.js          # আপনার বর্তমান JWT ভেরিফিকেশন কোড
+│   │   └── error.middleware.js     # গ্লোবাল এরর হ্যান্ডলার (ঐচ্ছিক কিন্তু ভালো অভ্যাস)
+│   ├── validators/                 # ইনপুট ভ্যালিডেশন লজিক (যেমন PATCH-এর বড় ভ্যালিডেশন)
+│   │   └── facility.validator.js
+│   ├── controllers/                # রিকোয়েস্ট ও রেসপন্স হ্যান্ডলিং এবং ডাটাবেস অপারেশন
+│   │   ├── facility.controller.js
+│   │   └── booking.controller.js
+│   ├── routes/                     # শুধু URL এন্ডপয়েন্ট এবং মিডলওয়্যার ম্যাপিং
+│   │   ├── index.js                # সব রাউট একত্রিত করার ফাইল
+│   │   ├── facility.routes.js
+│   │   └── booking.routes.js
+│   ├── app.js                      # Express অ্যাপ, CORS, এবং মূল রাউট সেটআপ
+│   └── server.js                   # DB কানেক্ট করে সার্ভার রান (app.listen) করার ফাইল
+├── .env
+├── .gitignore
+└── package.json

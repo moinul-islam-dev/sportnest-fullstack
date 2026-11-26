@@ -1,0 +1,62 @@
+
+কোন ফাইলে আপনার বর্তমান কোডের কোন অংশটুকু যাবে?
+
+
+১. src/config/db.js
+
+আপনার MongoClient কানেকশন এবং sport_nest_db-এর কালেকশনগুলো (facilities, facilitiesBooking) এখানে রাখবেন, যাতে যেকোনো কন্ট্রোলার থেকে সরাসরি ইমপোর্ট করা যায়।
+• এখানে থাকবে: connectToMongoDB() ফাংশন এবং facilitiesCollection, facilitiesBookingCollection রেফারেন্স।
+
+২. src/middlewares/verifyToken.js
+
+আপনি শুরুতে যে verifyToken.js ফাইলটি দিয়েছেন, সেটি একদম ঠিক আছে। এটি হুবহু এই ফোল্ডারে থাকবে।
+
+৩. src/validators/facility.validator.js
+
+আপনার PATCH /facilities/:id রাউটে ফিল্ড চেকিং, pricePerHour, capacity, এবং availableTimeRanges ভ্যালিডেট করার জন্য প্রায় ১০০ লাইনের কোড রয়েছে। কন্ট্রোলার পরিষ্কার রাখতে এই ভ্যালিডেশন লজিকটি আলাদা একটি ফাংশন বা মিডলওয়্যার হিসেবে এখানে রাখুন।
+
+৪. src/controllers/ (কাজ অনুযায়ী ভাগ করা)
+
+আপনার সব রাউটের ভেতরের try-catch ব্লকগুলো এই দুটি ফাইলে চলে যাবে:
+• facility.controller.js:
+	• getAllFacilities (GET /facilities)
+	• createFacility (POST /facilities — শেষের ভ্যালিডেশনসহ ভার্সনটি)
+	• getMyFacilities (GET /facilities/my-facilities)
+	• getFacilityById (GET /facilities/:id)
+	• updateFacility (PATCH /facilities/:id)
+	• deleteFacility (DELETE /facilities/:id — সাথে বুকিং ডিলিট করার লজিকসহ)
+• booking.controller.js:
+	• createBooking (POST /facilities/booking)
+	• getUserBookings (GET /facilities/booking)
+	• getFacilityBookingsByDate (GET /facilities/:id/bookings)
+	• cancelBooking (DELETE /facilities/booking/:id)
+
+৫. src/routes/ (রাউট অর্গানাইজেশন)
+
+এখানে একটি বিশেষ সতর্কতা মানতে হবে: আপনার রাউটগুলোতে /facilities/booking এবং /facilities/:id—দুটিই আছে। Express-এ স্ট্যাটিক রাউট (/booking, /my-facilities) অবশ্যই ডাইনামিক রাউটের (/:id) আগে রাখতে হয়, নাহলে Express "booking" শব্দটিকে একটি :id হিসেবে ধরে নেবে।
+• facility.routes.js:js
+router.get('/', getAllFacilities);
+router.post('/', createFacility);
+router.get('/my-facilities', getMyFacilities); // অবশ্যই /:id এর আগে থাকবে
+router.get('/:id', getFacilityById);
+router.patch('/:id', updateFacility);
+router.delete('/:id', deleteFacility);
+Use code with caution.
+• booking.routes.js:
+আপনি চাইলে বুকিং রাউটগুলো আলাদা রাখতে পারেন অথবা /facilities রাউটারের ভেতরেই মাউন্ট করতে পারেন:js
+router.post('/booking', createBooking);
+router.get('/booking', verifyToken, getUserBookings);
+router.delete('/booking/:id', cancelBooking);
+router.get('/:id/bookings', getFacilityBookingsByDate);
+Use code with caution.
+
+৬. src/app.js এবং src/server.js
+
+• app.js: এখানে express(), cors(), express.json(), হেলথ চেক রাউট (GET /), এবং app.use('/facilities', ...) যুক্ত করে export default app করবেন।
+• server.js: এখানে connectToMongoDB() কল করে ডাটাবেস কানেক্ট হওয়া নিশ্চিত হওয়ার পর app.listen(port) চালাবেন।
+
+কোড রিফ্যাক্টর করার সময় ৩টি ছোট উন্নতি (Bonus Tips)
+
+১. ডুপ্লিকেট রাউট মুছে ফেলুন: আপনার কোডে DELETE /facilities/:id এবং POST /facilities দুবার করে আছে। নতুন ফাইলে নেওয়ার সময় ডুপ্লিকেটগুলো বাদ দিন।
+২. অথেনটিকেশন যোগ করুন: GET /facilities/booking-এ আপনি verifyToken ব্যবহার করেছেন, কিন্তু POST /facilities, PATCH /facilities/:id, DELETE /facilities/:id এবং GET /facilities/my-facilities-এ টোকেন ভেরিফিকেশন নেই। নিরাপত্তার জন্য এগুলোতেও verifyToken মিডলওয়্যার যুক্ত করে req.user.sub থেকে ইউজার আইডি নেওয়া নিরাপদ হবে।
+৩. ফিল্ড নামের সামঞ্জস্য: বুকিং কালেকশনে আপনি userID (বড় হাতের ID) এবং ফ্যাসিলিটি কালেকশনে userId (ছোট হাতের d) ব্যবহার করেছেন। সব জায়গায় একই নাম (userId) ব্যবহার করলে ভবিষ্যতে বাগ হওয়ার সম্ভাবনা কমবে।
